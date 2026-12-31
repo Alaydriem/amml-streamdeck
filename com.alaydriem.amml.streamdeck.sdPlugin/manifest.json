@@ -1,0 +1,43 @@
+{
+	"Name": "AMML",
+	"Version": "0.1.2.0",
+	"Author": "Alaydriem",
+	"Actions": [
+		{
+			"Name": "AMML Control",
+			"UUID": "com.alaydriem.amml.streamdeck.control",
+			"Icon": "imgs/actions/control/icon",
+			"Tooltip": "Show and press one control of an AMML mod or of the launcher",
+			"PropertyInspectorPath": "ui/control.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/control/key",
+					"ShowTitle": false
+				}
+			]
+		}
+	],
+	"Category": "AMML",
+	"CategoryIcon": "imgs/plugin/category-icon",
+	"CodePath": "bin/plugin.js",
+	"Description": "Launch AMML instances and drive their mods",
+	"Icon": "imgs/plugin/marketplace",
+	"SDKVersion": 3,
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
+	"OS": [
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		}
+	],
+	"Nodejs": {
+		"Version": "24"
+	},
+	"UUID": "com.alaydriem.amml.streamdeck"
+}
