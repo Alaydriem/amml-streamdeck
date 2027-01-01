@@ -1,3 +1,5 @@
+## [1.0.1](https://github.com/Alaydriem/amml-streamdeck/compare/v1.0.0...v1.0.1) (2027-01-01)
+
 # 1.0.0 (2026-12-31)
 
 
