@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<title>Mod Preset</title>
+	<meta charset="utf-8" />
+	<script src="sdpi-components.js"></script>
+</head>
+
+<body>
+	<sdpi-item label="Name">
+		<sdpi-textfield setting="name" placeholder="Preset"></sdpi-textfield>
+	</sdpi-item>
+
+	<sdpi-item label="Instance">
+		<sdpi-select setting="instance" default="any" datasource="getInstances" loading="Loading..."></sdpi-select>
+	</sdpi-item>
+
+	<sdpi-item label="Control 1">
+		<sdpi-select setting="control1" datasource="getToggles" loading="Loading..." placeholder="Choose a control"></sdpi-select>
+	</sdpi-item>
+
+	<sdpi-item label="Set to">
+		<sdpi-select setting="want1" default="on">
+			<option value="on">On</option>
+			<option value="off">Off</option>
+		</sdpi-select>
+	</sdpi-item>
+
+	<sdpi-item label="Control 2">
+		<sdpi-select setting="control2" datasource="getToggles" loading="Loading..." placeholder="Choose a control"></sdpi-select>
+	</sdpi-item>
+
+	<sdpi-item label="Set to">
+		<sdpi-select setting="want2" default="on">
+			<option value="on">On</option>
+			<option value="off">Off</option>
+		</sdpi-select>
+	</sdpi-item>
+
+	<sdpi-item label="Control 3">
+		<sdpi-select setting="control3" datasource="getToggles" loading="Loading..." placeholder="Choose a control"></sdpi-select>
+	</sdpi-item>
+
+	<sdpi-item label="Set to">
+		<sdpi-select setting="want3" default="on">
+			<option value="on">On</option>
+			<option value="off">Off</option>
+		</sdpi-select>
+	</sdpi-item>
+
+	<sdpi-item label="Control 4">
+		<sdpi-select setting="control4" datasource="getToggles" loading="Loading..." placeholder="Choose a control"></sdpi-select>
+	</sdpi-item>
+
+	<sdpi-item label="Set to">
+		<sdpi-select setting="want4" default="on">
+			<option value="on">On</option>
+			<option value="off">Off</option>
+		</sdpi-select>
+	</sdpi-item>
+
+	<sdpi-item label="Control 5">
+		<sdpi-select setting="control5" datasource="getToggles" loading="Loading..." placeholder="Choose a control"></sdpi-select>
+	</sdpi-item>
+
+	<sdpi-item label="Set to">
+		<sdpi-select setting="want5" default="on">
+			<option value="on">On</option>
+			<option value="off">Off</option>
+		</sdpi-select>
+	</sdpi-item>
+
+	<sdpi-item label="Control 6">
+		<sdpi-select setting="control6" datasource="getToggles" loading="Loading..." placeholder="Choose a control"></sdpi-select>
+	</sdpi-item>
+
+	<sdpi-item label="Set to">
+		<sdpi-select setting="want6" default="on">
+			<option value="on">On</option>
+			<option value="off">Off</option>
+		</sdpi-select>
+	</sdpi-item>
+
+	<sdpi-item label="Pairing">
+		<sdpi-password setting="pairing" global placeholder="Paste the pairing text"></sdpi-password>
+	</sdpi-item>
+
+	<sdpi-item label="Status">
+		<span id="status"></span>
+	</sdpi-item>
+
+	<script src="status-line.js"></script>
+</body>
+
+</html>

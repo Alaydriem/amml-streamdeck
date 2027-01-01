@@ -1,4 +1,4 @@
-/** Draws one key as a 144 x 144 SVG: ground, symbol, text and the "on" bar. */
+/** Draws one key as a 144 x 144 SVG: ground, symbol or value, text and the "on" bar. */
 
 import type { ResolvedControl } from "./control-store";
 import { DEFAULT_ICONS } from "./default-icons";
@@ -40,6 +40,11 @@ const ALONE: Box = { x: 40, y: 40, size: 64 };
 const PNG_MARGIN = 5;
 /** The widest text line, in pixels. */
 const LINE_WIDTH = 136;
+/** The sizes of a large value, and of every other text. */
+const VALUE_SIZE = 42;
+const TEXT_SIZE = 23;
+/** Bold is wider than the Semibold of the width estimate. */
+const BOLD = 1.1;
 /** The attributes of a symbol's root that say how its shapes look. */
 const PRESENTATION = new Set([
 	"fill",
@@ -128,7 +133,7 @@ function advance(char: string): number {
 	return 12.5;
 }
 
-function widthOf(text: string): number {
+export function widthOf(text: string): number {
 	let width = 0;
 	for (const char of text) width += advance(char);
 	return width;
@@ -168,8 +173,8 @@ function clean(text: string): string {
 	return text.replace(/\s+/g, " ").replace(/[\p{Cc}\p{Cs}\uFFFE\uFFFF]/gu, "").trim();
 }
 
-function line(text: string, y: number, fill: string, weight: number): string {
-	return `<text x="72" y="${y}" fill="${fill}" font-family="Segoe UI" font-size="23" font-weight="${weight}" text-anchor="middle">${escapeXml(text)}</text>`;
+function line(text: string, y: number, fill: string, weight: number, size = TEXT_SIZE): string {
+	return `<text x="72" y="${y}" fill="${fill}" font-family="Segoe UI" font-size="${size}" font-weight="${weight}" text-anchor="middle">${escapeXml(text)}</text>`;
 }
 
 interface Line {
@@ -188,26 +193,49 @@ function textLines(look: CachedIcon, value: string, showName: boolean, colours: 
 	return wrap(label, sign).map((text) => ({ text, fill: colours.text, weight: 600 }));
 }
 
+/** What every key has: the ground and the colours of its state, and the bar when on. */
+function framed(control: ResolvedControl | undefined, look: CachedIcon | undefined, content: (state: Look, colours: Colours) => string): string {
+	const state: Look = !control ? "offline" : !control.available ? "unavailable" : control.on ? "on" : "off";
+	const accent = accentOf(look?.accent);
+	const colours = state === "on" ? { ground: mix(GROUND, accent, 0.3), line: accent, text: "#FBF8FF" } : COLOURS[state];
+
+	let body = `<rect width="144" height="144" fill="${colours.ground}"/>${content(state, colours)}`;
+	if (state === "on") body += `<rect y="138" width="144" height="6" fill="${accent}"/>`;
+	return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="144" height="144" viewBox="0 0 144 144">${body}</svg>`;
+}
+
 /**
  * Draws the key of a live control. Without one it draws the cached look in
  * offline grey, and without a cache a grey default key.
  */
 export function drawKey(control: ResolvedControl | undefined, cached?: CachedIcon, showName = true): string {
 	const look = control ?? cached;
-	const state: Look = !control ? "offline" : !control.available ? "unavailable" : control.on ? "on" : "off";
-	const accent = accentOf(look?.accent);
-	const colours = state === "on" ? { ground: mix(GROUND, accent, 0.3), line: accent, text: "#FBF8FF" } : COLOURS[state];
-
-	let body = `<rect width="144" height="144" fill="${colours.ground}"/>`;
-	if (!look) {
-		body += symbol(DEFAULT_ICONS.button, colours.line, ALONE)!;
-	} else {
+	return framed(control, look, (state, colours) => {
+		if (!look) return symbol(DEFAULT_ICONS.button, colours.line, ALONE)!;
 		const lines = textLines(look, clean(control?.text ?? ""), showName, colours);
 		const layout = lines.length === 0 ? undefined : lines.length === 1 ? WITH_ONE_LINE : WITH_TWO_LINES;
 		const faded = state === "offline" || state === "unavailable";
-		body += picture(look, control?.on ?? false, colours.line, faded, layout?.box ?? ALONE);
-		body += lines.map(({ text, fill, weight }, at) => line(text, layout!.baselines[at]!, fill, weight)).join("");
-	}
-	if (state === "on") body += `<rect y="138" width="144" height="6" fill="${accent}"/>`;
-	return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="144" height="144" viewBox="0 0 144 144">${body}</svg>`;
+		const shown = picture(look, control?.on ?? false, colours.line, faded, layout?.box ?? ALONE);
+		return shown + lines.map(({ text, fill, weight }, at) => line(text, layout!.baselines[at]!, fill, weight)).join("");
+	});
+}
+
+/** The value of a control that sends no text. */
+function unsaid(control: ResolvedControl | undefined): string {
+	if (!control || control.kind === "stepper") return "-";
+	return control.on ? "On" : "Off";
+}
+
+/** Draws the key that only shows: the value in large text, the name below, and no symbol. */
+export function drawValue(control: ResolvedControl | undefined, cached?: CachedIcon): string {
+	const look = control ?? cached;
+	return framed(control, look, (_state, colours) => {
+		const value = clean(control?.text ?? "") || unsaid(control);
+		// A long value gets smaller, down to the size of the other text, and only then is cut.
+		const fits = Math.floor((LINE_WIDTH * TEXT_SIZE) / (widthOf(value) * BOLD));
+		const size = Math.max(TEXT_SIZE, Math.min(VALUE_SIZE, fits));
+		const text = fits >= TEXT_SIZE ? value : ellipsis(value, LINE_WIDTH / BOLD);
+		const shown = line(text, 78, colours.text, 700, size);
+		return shown + (look ? line(ellipsis(clean(look.label)), 114, colours.line, 600) : "");
+	});
 }

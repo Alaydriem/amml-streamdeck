@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { controlItems, instanceItems, parseSettings } from "../src/control-items";
+import { controlItems, instanceItems, launchItems, parseSettings } from "../src/control-items";
 import type { InstanceControls } from "../src/messages";
 
 const DEJAVU = "@alaydriem/dejavu";
@@ -61,5 +61,25 @@ describe("control items", () => {
 		for (const control of [undefined, "", "record", `${DEJAVU}|record`, `${DEJAVU}|record|2`, "|record|0", `${DEJAVU}||0`]) {
 			expect(parseSettings({ control })).toBeUndefined();
 		}
+	});
+
+	it("launch_items_has_default_first_and_keeps_the_saved_instance", () => {
+		const launch = (name: string) => ({ id: `launch:${name}`, label: name, kind: "button" as const });
+		const catalog = [...CATALOG, { id: "hub-launcher", groups: [{ ...launcher, controls: [launch("World"), ...launcher.controls] }] }];
+		const first = { label: "Default", value: "launcher|launch_default|0" };
+		const world = { label: "World", value: "launcher|launch:World|0" };
+		expect(launchItems(catalog, {}, nothingCached)).toEqual([first, world]);
+		expect(launchItems(catalog, { control: world.value }, nothingCached)).toEqual([first, world]);
+		expect(launchItems(catalog, { control: first.value }, nothingCached)).toEqual([first, world]);
+		expect(launchItems([], { control: world.value }, nothingCached)).toEqual([first, { label: "World (offline)", value: world.value }]);
+	});
+
+	it("leaves out a control that is not accepted, unless it is the saved one", () => {
+		const mods = (modId: string) => modId !== "launcher";
+		expect(controlItems(CATALOG, {}, nothingCached, mods).map(({ label }) => label)).toEqual(["DejaVu", "Stratum"]);
+		expect(controlItems(CATALOG, { control: "launcher|launch_default|0" }, nothingCached, mods)[0]).toEqual({
+			label: "Launcher",
+			children: [{ label: "Default instance", value: "launcher|launch_default|0" }],
+		});
 	});
 });

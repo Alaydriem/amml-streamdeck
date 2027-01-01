@@ -28,13 +28,7 @@
 		<span id="status"></span>
 	</sdpi-item>
 
-	<script>
-		const { streamDeckClient } = SDPIComponents;
-		streamDeckClient.sendToPropertyInspector.subscribe(({ payload }) => {
-			if (payload?.event === "getStatus") document.getElementById("status").textContent = payload.text;
-		});
-		streamDeckClient.send("sendToPlugin", { event: "getStatus" });
-	</script>
+	<script src="status-line.js"></script>
 </body>
 
 </html>

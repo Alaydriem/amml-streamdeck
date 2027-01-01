@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<title>Active Instance</title>
+	<meta charset="utf-8" />
+	<script src="sdpi-components.js"></script>
+</head>
+
+<body>
+	<sdpi-item label="Instance">
+		<sdpi-select setting="target" datasource="getInstances" loading="Loading..."></sdpi-select>
+	</sdpi-item>
+
+	<sdpi-item label="Pairing">
+		<sdpi-password setting="pairing" global placeholder="Paste the pairing text"></sdpi-password>
+	</sdpi-item>
+
+	<sdpi-item label="Status">
+		<span id="status"></span>
+	</sdpi-item>
+
+	<script src="status-line.js"></script>
+</body>
+
+</html>

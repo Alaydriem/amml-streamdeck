@@ -4,10 +4,27 @@
 	"Author": "Alaydriem",
 	"Actions": [
 		{
+			"Name": "Launch Instance",
+			"UUID": "com.alaydriem.amml.streamdeck.launch",
+			"Icon": "imgs/actions/launch/icon",
+			"Tooltip": "Start an instance of the AMML launcher",
+			"PropertyInspectorPath": "ui/launch.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/launch/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
 			"Name": "AMML Control",
 			"UUID": "com.alaydriem.amml.streamdeck.control",
 			"Icon": "imgs/actions/control/icon",
-			"Tooltip": "Show and press one control of an AMML mod or of the launcher",
+			"Tooltip": "Show and press one control of an AMML mod",
 			"PropertyInspectorPath": "ui/control.html",
 			"Controllers": [
 				"Keypad"
@@ -16,6 +33,58 @@
 			"States": [
 				{
 					"Image": "imgs/actions/control/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Active Instance",
+			"UUID": "com.alaydriem.amml.streamdeck.instance",
+			"Icon": "imgs/actions/instance/icon",
+			"Tooltip": "Show and change the game that your keys control",
+			"PropertyInspectorPath": "ui/instance.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/instance/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Mod Preset",
+			"UUID": "com.alaydriem.amml.streamdeck.preset",
+			"Icon": "imgs/actions/preset/icon",
+			"Tooltip": "Set up to 6 on/off controls of one game",
+			"PropertyInspectorPath": "ui/preset.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/preset/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Mod Status",
+			"UUID": "com.alaydriem.amml.streamdeck.status",
+			"Icon": "imgs/actions/status/icon",
+			"Tooltip": "Show the value of one control of an AMML mod",
+			"PropertyInspectorPath": "ui/status.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/status/key",
 					"ShowTitle": false
 				}
 			]

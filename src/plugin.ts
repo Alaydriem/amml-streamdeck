@@ -1,11 +1,17 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import streamDeck from "@elgato/streamdeck";
+import { sendToOpenPage, type ActionOptions } from "./base-key-action";
 import { ControlAction } from "./control-action";
 import { ControlStore } from "./control-store";
 import { HubClient } from "./hub-client";
 import { IconCache } from "./icon-cache";
+import { InstanceAction } from "./instance-action";
+import { LaunchAction } from "./launch-action";
+import { LauncherStarter } from "./launcher-starter";
 import { parsePairing, type Pairing } from "./pairing";
+import { PresetAction } from "./preset-action";
+import { StatusAction } from "./status-action";
 
 type GlobalSettings = { pairing?: string };
 
@@ -23,20 +29,29 @@ const client = new HubClient({ log: (line) => streamDeck.logger.debug(line) });
 const store = new ControlStore(client, new IconCache(cachePath, log));
 let pairing: Pairing | undefined;
 
-const action = new ControlAction({
+const launcherPath = () => pairing?.launcher;
+const options: ActionOptions = {
 	client,
 	store,
-	launcherPath: () => pairing?.launcher,
-	sendToPage: (payload) => streamDeck.ui.sendToPropertyInspector(payload),
+	launcherPath,
+	sendToPage: sendToOpenPage(streamDeck.ui),
 	log,
-});
-streamDeck.actions.registerAction(action);
+	starter: new LauncherStarter({ launcherPath }),
+};
+const actions = [
+	new LaunchAction(options),
+	new ControlAction(options),
+	new InstanceAction(options),
+	new PresetAction(options),
+	new StatusAction(options),
+];
+for (const action of actions) streamDeck.actions.registerAction(action);
 
 function pair(settings: GlobalSettings): void {
 	pairing = parsePairing(settings.pairing);
 	if (settings.pairing && !pairing) log("the pairing text is not valid");
 	client.setPairing(pairing);
-	action.pairingChanged();
+	for (const action of actions) action.pairingChanged();
 }
 
 streamDeck.settings.onDidReceiveGlobalSettings<GlobalSettings>((ev) => pair(ev.settings));

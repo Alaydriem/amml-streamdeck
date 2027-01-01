@@ -176,6 +176,80 @@ describe("ControlStore", () => {
 	});
 });
 
+describe("ControlStore with an active game", () => {
+	const SHOT = { id: "shot", label: "Screenshot", kind: "button" };
+	const SHOT_ID = `${DEJAVU}|shot`;
+	const launcher = instance("launcher", group("launcher"));
+
+	it("lists the games by name, without the launcher", async () => {
+		await send(catalog(instance("b"), launcher, instance("a")));
+		expect(store.games()).toEqual(["a", "b"]);
+		store.setActiveGame("launcher");
+		expect(store.activeGame()).toBeUndefined();
+	});
+
+	it("does not count an instance whose mods have no control", async () => {
+		await send(catalog(instance("a", group(DEJAVU, [])), instance("b")));
+		expect(store.games()).toEqual(["b"]);
+		store.setActiveGame("a");
+		expect(store.activeGame()).toBeUndefined();
+		expect(store.target(KEY)).toEqual(KEY);
+	});
+
+	it("any_follows_the_active_game", async () => {
+		await send(catalog(instance("a"), instance("b")));
+		expect(store.activeGame()).toBeUndefined();
+		expect(store.target(KEY)).toEqual(KEY);
+		store.setActiveGame("b");
+		expect(store.activeGame()).toBe("b");
+		expect(store.target(KEY)).toEqual({ ...KEY, instance: "b" });
+		expect(store.match(KEY)).toMatchObject({ kind: "one", control: { instance: "b" } });
+		expect(store.resolve(KEY)?.instance).toBe("b");
+	});
+
+	it("any_is_none_when_the_active_game_has_no_such_control", async () => {
+		await send(catalog(instance("a", group(DEJAVU, [SHOT])), instance("b")));
+		store.setActiveGame("a");
+		expect(store.match(KEY).kind).toBe("none");
+	});
+
+	it("a_named_key_and_a_launcher_key_ignore_the_active_game", async () => {
+		await send(catalog(instance("a"), instance("b"), launcher));
+		store.setActiveGame("b");
+		const named: ControlKey = { ...KEY, instance: "a" };
+		expect(store.target(named)).toEqual(named);
+		expect(store.resolve(named)?.instance).toBe("a");
+		const launch: ControlKey = { instance: ANY_INSTANCE, modId: "launcher", control: "record", step: 0 };
+		expect(store.target(launch)).toEqual(launch);
+		expect(store.resolve(launch)?.instance).toBe("launcher");
+	});
+
+	it("the_choice_counts_again_when_the_game_comes_back", async () => {
+		await send(catalog(instance("a"), instance("b"), instance("c")));
+		store.setActiveGame("a");
+		await send(catalog(instance("b"), instance("c")));
+		expect(store.activeGame()).toBeUndefined();
+		expect(store.match(KEY)).toEqual({ kind: "many", count: 2 });
+		await send(catalog(instance("a"), instance("b"), instance("c")));
+		expect(store.activeGame()).toBe("a");
+		expect(store.resolve(KEY)?.instance).toBe("a");
+	});
+
+	it("a_change_of_the_running_active_game_reports_every_control", async () => {
+		await send(catalog(instance("a", group(DEJAVU, [SHOT])), instance("b")));
+		store.setActiveGame("a");
+		expect(changes.at(-1)).toEqual(expect.arrayContaining([ID, SHOT_ID]));
+
+		const before = changes.length;
+		store.setActiveGame("a");
+		expect(changes.length).toBe(before);
+
+		// Nothing about `record` itself changes: only which game an "any" key follows.
+		await send(catalog(instance("b")));
+		expect(changes.at(-1)).toContain(ID);
+	});
+});
+
 describe("IconCache", () => {
 	const entry = (control: string) => ({ modId: DEJAVU, modName: "DejaVu", control, label: control, kind: "button" as const });
 

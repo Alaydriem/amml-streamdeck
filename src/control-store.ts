@@ -25,6 +25,9 @@ export interface ResolvedControl extends CachedIcon {
 /** `many`: no instance is named and `count` of them, two or more, have the control. */
 export type ControlMatch = { kind: "one"; control: ResolvedControl } | { kind: "none" } | { kind: "many"; count: number };
 
+/** The one game that a set of controls goes to. `many`: `count` of them fit and none is chosen. */
+export type GameMatch = { kind: "one"; id: string } | { kind: "none" } | { kind: "many"; count: number };
+
 export const MAX_INSTANCES = 16;
 export const MAX_GROUPS_PER_INSTANCE = 128;
 export const MAX_CONTROLS_PER_GROUP = 128;
@@ -64,6 +67,8 @@ function stateLook(state: ControlState | undefined): string {
 /** The live copy of all controls on the hub. It is empty while the hub is away. */
 export class ControlStore extends EventEmitter<StoreEvents> {
 	private catalog: InstanceControls[] = [];
+	/** Kept while that game does not run, so that it counts again when the game comes back. */
+	private chosen: string | undefined;
 	/** By instance id, then by `controlId`. Holds only controls of the catalog. */
 	private readonly states = new Map<string, Map<string, ControlState>>();
 
@@ -83,11 +88,38 @@ export class ControlStore extends EventEmitter<StoreEvents> {
 		return this.catalog;
 	}
 
+	/** The ids of the instances with at least one mod control, by name. */
+	games(): string[] {
+		return this.catalog
+			.filter(({ groups }) => groups.some((group) => group.modId !== LAUNCHER_MOD && group.controls.length > 0))
+			.map(({ id }) => id)
+			.sort((a, b) => a.localeCompare(b));
+	}
+
+	/** The chosen game, only while it runs. */
+	activeGame(): string | undefined {
+		return this.chosen !== undefined && this.games().includes(this.chosen) ? this.chosen : undefined;
+	}
+
+	setActiveGame(id: string): void {
+		const before = this.activeGame();
+		this.chosen = id;
+		if (this.activeGame() !== before) this.announce(new Set(this.signatures().keys()));
+	}
+
+	/** An "any" key follows the active game. A key of the launcher is not one of a game. */
+	target(key: ControlKey): ControlKey {
+		if (key.instance !== ANY_INSTANCE || key.modId === LAUNCHER_MOD) return key;
+		const active = this.activeGame();
+		return active === undefined ? key : { ...key, instance: active };
+	}
+
 	match(key: ControlKey): ControlMatch {
+		const { instance } = this.target(key);
 		let found: ResolvedControl | undefined;
 		let count = 0;
 		for (const { id, groups } of this.catalog) {
-			if (key.instance !== ANY_INSTANCE && key.instance !== id) continue;
+			if (instance !== ANY_INSTANCE && instance !== id) continue;
 			const control = this.find(id, groups, key);
 			if (!control) continue;
 			found = control;
@@ -100,6 +132,24 @@ export class ControlStore extends EventEmitter<StoreEvents> {
 	resolve(key: ControlKey): ResolvedControl | undefined {
 		const match = this.match(key);
 		return match.kind === "one" ? match.control : undefined;
+	}
+
+	/** The toggle of exactly this instance. It never follows the active game. */
+	toggle(instance: string, { modId, control }: { modId: string; control: string }): ResolvedControl | undefined {
+		const entry = this.catalog.find(({ id }) => id === instance);
+		const found = entry && this.find(instance, entry.groups, { instance, modId, control, step: 0 });
+		return found?.kind === "toggle" ? found : undefined;
+	}
+
+	/** The named instance, else the active game, else the running game that has at least one of the controls. */
+	gameFor(instance: string, controls: { modId: string; control: string }[]): GameMatch {
+		if (instance !== ANY_INSTANCE) return { kind: "one", id: instance };
+		const active = this.activeGame();
+		if (active !== undefined) return { kind: "one", id: active };
+		// A game with the id "any" cannot be named: the hub would read it as any game.
+		const fit = this.games().filter((id) => id !== ANY_INSTANCE && controls.some((control) => this.toggle(id, control)));
+		if (fit.length > 1) return { kind: "many", count: fit.length };
+		return fit.length === 1 ? { kind: "one", id: fit[0]! } : { kind: "none" };
 	}
 
 	launcherOnHub(): boolean {
@@ -153,6 +203,7 @@ export class ControlStore extends EventEmitter<StoreEvents> {
 
 	private replace(instances: InstanceControls[]): void {
 		const before = this.signatures();
+		const active = this.activeGame();
 		this.catalog = bounded(instances);
 		const present = new Set(this.catalog.map((instance) => instance.id));
 		for (const id of this.states.keys()) if (!present.has(id)) this.states.delete(id);
@@ -162,9 +213,11 @@ export class ControlStore extends EventEmitter<StoreEvents> {
 				groups.flatMap((group) => group.controls.map((spec) => look(group.modId, group.name, group.icon, spec))),
 			),
 		);
+		// Another active game changes what every "any" key shows, also for a control that stays the same.
+		const moved = this.activeGame() !== active;
 		const changed = new Set<string>();
 		for (const id of new Set([...before.keys(), ...after.keys()])) {
-			if (before.get(id) !== after.get(id)) changed.add(id);
+			if (moved || before.get(id) !== after.get(id)) changed.add(id);
 		}
 		this.announce(changed);
 	}

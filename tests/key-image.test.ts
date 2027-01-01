@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_ICONS } from "../src/default-icons";
 import type { CachedIcon } from "../src/icon-cache";
-import { drawKey } from "../src/key-image";
+import { drawKey, drawValue, widthOf } from "../src/key-image";
 import type { ResolvedControl } from "../src/control-store";
 
 const SYMBOL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path id="off-symbol" d="M1 1h2"/></svg>';
@@ -219,6 +219,58 @@ describe("text", () => {
 		expect(first!.length).toBeLessThan(14);
 		expect(second).toMatch(/…$/);
 		expect(texts(drawKey(live({ text: "W".repeat(40) })))[1]).toMatch(/^W{1,7}…$/);
+	});
+});
+
+const sizeOfValue = (svg: string) => Number(svg.match(/<text x="72" y="78"[^>]*font-size="(\d+)"/)![1]);
+const valueOf = (svg: string) => texts(svg)[0]!;
+
+describe("value keys", () => {
+	it("a_value_is_large_with_the_name_below", () => {
+		const svg = drawValue(live({ on: true, text: "12:41" }));
+		expect(texts(svg)).toEqual(["12:41", "Record"]);
+		expect(svg).toMatch(/y="78" fill="#FBF8FF"[^>]*font-size="42" font-weight="700"[^>]*>12:41</);
+		expect(svg).toMatch(/y="114" fill="#FF8266"[^>]*font-size="23" font-weight="600"[^>]*>Record</);
+		expect(svg).toContain('<rect width="144" height="144" fill="#5E3240"/>');
+		expect(svg).toContain('<rect y="138" width="144" height="6" fill="#FF8266"/>');
+		for (const shapes of ["<g ", "<path", "<image", "off-symbol", "on-symbol"]) expect(svg).not.toContain(shapes);
+	});
+
+	it("a_control_with_no_text_says_on_or_off", () => {
+		expect(valueOf(drawValue(live()))).toBe("Off");
+		expect(valueOf(drawValue(live({ on: true })))).toBe("On");
+		expect(valueOf(drawValue(live({ kind: "choice", text: " " })))).toBe("Off");
+		expect(valueOf(drawValue(live({ kind: "stepper" })))).toBe("-");
+
+		const offline = drawValue(undefined, { ...LOOK, kind: "stepper", step: 0 });
+		expect(texts(offline)).toEqual(["-", "Record"]);
+		expect(offline).toContain('fill="#1B1B1E"');
+		expect(offline).not.toContain('y="138"');
+		expect(texts(drawValue(undefined))).toEqual(["-"]);
+	});
+
+	it("a_long_value_gets_smaller_and_then_is_cut", () => {
+		const fits = drawValue(live({ text: "Last chunk" }));
+		expect(valueOf(fits)).toBe("Last chunk");
+		expect(sizeOfValue(fits)).toBeGreaterThanOrEqual(23);
+		expect(sizeOfValue(fits)).toBeLessThan(42);
+
+		for (const text of ["Current chunk", "x".repeat(60)]) {
+			const cut = drawValue(live({ text }));
+			expect(sizeOfValue(cut)).toBe(23);
+			expect(valueOf(cut)).toMatch(/…$/);
+		}
+
+		for (const text of ["録画中", "録画中録画中録画中", "Last chunk", "2 running", "WWWWWWWW"]) {
+			const svg = drawValue(live({ text }));
+			expect((widthOf(valueOf(svg)) * sizeOfValue(svg)) / 23).toBeLessThanOrEqual(136);
+		}
+	});
+
+	it("escapes the value and cuts a long name", () => {
+		const svg = drawValue(live({ text: "<b>", label: "Toggle the structure outline for every loaded build" }));
+		expect(valueOf(svg)).toBe("&lt;b&gt;");
+		expect(texts(svg)[1]).toMatch(/^Toggle.*…$/);
 	});
 });
 
